@@ -54,32 +54,20 @@ input[type=range]{flex:1;accent-color:var(--primary);height:4px;cursor:pointer}
 
 /* premium category picker */
 .category-field{padding:15px;border:1px solid color-mix(in oklch,var(--primary) 28%,var(--border));border-radius:13px;background:linear-gradient(145deg,color-mix(in oklch,var(--primary) 8%,var(--surf)),var(--surf));box-shadow:inset 0 1px 0 color-mix(in oklch,#fff 4%,transparent)}
-.category-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
-.category-head label{margin:0}
+.category-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}.category-head label{margin:0}
 .optional-tag{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--surf2);border:1px solid var(--border);border-radius:20px;padding:4px 8px}
 .category-actions{display:grid;grid-template-columns:1fr;gap:9px}
 .category-load{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;font-size:13px;letter-spacing:.01em;background:linear-gradient(135deg,color-mix(in oklch,var(--primary) 18%,var(--surf2)),var(--surf2));border:1px solid color-mix(in oklch,var(--primary) 42%,var(--border));box-shadow:0 3px 10px color-mix(in oklch,var(--primary) 10%,transparent);color:var(--primary)}
-.category-load:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 14px color-mix(in oklch,var(--primary) 16%,transparent)}
-.category-load:active{transform:translateY(0)}
 .category-load .cat-icon{font-size:17px;line-height:1}
-.category-select-wrap{position:relative}
 .all-category-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 14px;border:1px solid color-mix(in oklch,var(--primary) 38%,var(--border));border-radius:11px;background:linear-gradient(115deg,color-mix(in oklch,var(--primary) 17%,var(--surf2)),color-mix(in oklch,var(--primary) 5%,var(--surf)));color:var(--text);text-align:left;cursor:pointer;transition:all .18s}
-.all-category-card:hover{border-color:var(--primary);transform:translateY(-1px)}
 .all-category-card.active{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in oklch,var(--primary) 15%,transparent),0 5px 16px color-mix(in oklch,var(--primary) 12%,transparent)}
-.all-category-copy{display:flex;flex-direction:column;gap:3px}
-.all-category-title{font-size:13px;font-weight:700}
-.all-category-sub{font-size:10px;color:var(--muted)}
-.all-category-mark{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:var(--surf2);border:1px solid var(--border);color:var(--muted);flex:0 0 auto}
-.all-category-card.active .all-category-mark{background:var(--primary);border-color:var(--primary);color:#fff}
-
-.category-select-wrap:after{display:none;content:'⌄';position:absolute;right:15px;top:50%;transform:translateY(-58%);font-size:19px;color:var(--primary);pointer-events:none}
-#categorySelect{min-height:140px;appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 42px 0 13px!important;border:1px solid var(--border);border-radius:10px;background:var(--entry);color:var(--text);font:500 13px 'Inter',sans-serif;outline:none;transition:border-color .18s,box-shadow .18s;cursor:pointer}
-#categorySelect:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-dim)}
-#categorySelect:disabled{opacity:.58;cursor:not-allowed}#categorySelect option{padding:8px 10px;border-radius:6px}#categorySelect option:checked{background:var(--primary);color:#fff}
-.category-help{display:flex;align-items:flex-start;gap:8px;margin:10px 2px 0!important;font-size:11px!important;line-height:1.55;color:var(--muted)!important}
-.category-help .help-icon{color:var(--primary);font-size:14px;flex:0 0 auto}
-.category-count{display:none;align-items:center;gap:5px;font-size:10px;font-weight:600;color:var(--success);background:color-mix(in oklch,var(--success) 12%,transparent);border:1px solid color-mix(in oklch,var(--success) 25%,transparent);padding:4px 8px;border-radius:20px;white-space:nowrap}
-.category-count.visible{display:inline-flex}
+.all-category-copy{display:flex;flex-direction:column;gap:3px}.all-category-title{font-size:13px;font-weight:700}.all-category-sub{font-size:10px;color:var(--muted)}
+.all-category-mark{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:var(--surf2);border:1px solid var(--border);color:var(--muted);flex:0 0 auto}.all-category-card.active .all-category-mark{background:var(--primary);border-color:var(--primary);color:#fff}
+.category-tools{display:flex;gap:8px;align-items:center}.category-search{width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--entry);color:var(--text);font:500 13px 'Inter',sans-serif;outline:none}.category-search:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-dim)}
+.category-tool-btn{border:1px solid var(--border);background:var(--surf2);color:var(--text);border-radius:8px;padding:8px 10px;font-size:11px;white-space:nowrap;cursor:pointer}
+.category-list{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--border);border-radius:10px;background:var(--entry)}
+.category-option{display:flex;align-items:center;gap:10px;padding:10px;border-radius:7px;font-size:12px;color:var(--text);cursor:pointer}.category-option:hover{background:var(--surf2)}.category-option input{width:17px;height:17px;accent-color:var(--primary);flex:0 0 auto}.category-option .cat-type{margin-left:auto;font-size:9px;color:var(--muted);text-transform:uppercase}
+.category-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:12px}.category-help{display:flex;align-items:flex-start;gap:8px;margin:10px 2px 0!important;font-size:11px!important;line-height:1.55;color:var(--muted)!important}.category-help .help-icon{color:var(--primary);font-size:14px;flex:0 0 auto}
 @media(max-width:480px){.category-field{padding:13px}.category-head{margin-bottom:10px}.category-load{min-height:48px}}
 
 /* recheck toggle */
@@ -332,7 +320,7 @@ tr:hover td{background:var(--surf2)}
   </div>
   <div class="field category-field">
     <div class="category-head">
-      <label for="categorySelect">Category extraction</label>
+      <label for="categorySearch">Category extraction</label>
       <span class="optional-tag">Optional</span>
     </div>
     <div class="category-actions">
@@ -343,9 +331,12 @@ tr:hover td{background:var(--surf2)}
         <span class="all-category-copy"><span class="all-category-title">✦ All Categories</span><span class="all-category-sub">Include every available category in one playlist</span></span>
         <span class="all-category-mark" aria-hidden="true">✓</span>
       </button>
-      <div class="category-select-wrap">
-        <select id="categorySelect" disabled multiple aria-label="Choose one or more categories"></select>
+      <input id="categorySearch" class="category-search" type="search" placeholder="⌕  Search categories…" aria-label="Search categories" disabled>
+      <div class="category-tools">
+        <button type="button" class="category-tool-btn" id="selectVisibleBtn" disabled>Select visible</button>
+        <button type="button" class="category-tool-btn" id="clearVisibleBtn" disabled>Clear visible</button>
       </div>
+      <div id="categoryList" class="category-list" aria-label="Available categories"><div class="category-empty">Load categories to start selecting groups</div></div>
     </div>
     <p class="category-help"><span class="help-icon" aria-hidden="true">ⓘ</span><span id="categoryHelpText">Enter your Portal URL and MAC, then load categories. Choose one or more categories to export only their channels, or keep “All categories”.</span></p>
   </div>
@@ -657,9 +648,9 @@ function getInputs(){
   // Keep selections from inactive media types in the UI, but only export
   // categories belonging to the currently enabled content types.
   const activeTypes=new Set(types);
-  const categoryIds=[...rememberedCategorySelections]
+  const categoryIds=categorySelectionMode==='specific'?[...rememberedCategorySelections]
     .map(key=>{const split=key.indexOf('::');return {mediaType:key.slice(0,split),id:key.slice(split+2)};})
-    .filter(c=>activeTypes.has(c.mediaType));
+    .filter(c=>activeTypes.has(c.mediaType)):[];
   const categoryTypes=[...new Set(categoryIds.map(c=>c.mediaType).filter(Boolean))];
   const effectiveTypes=categoryIds.length?categoryTypes:types;
   return{portal,mac,epg,types:effectiveTypes,maxPages,skipKnown,categoryIds};
@@ -670,6 +661,7 @@ function validateInputs(){
   if(!mac){setStatus('\u26a0 MAC address is required.','err');return false;}
   if(!/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(mac)){setStatus('\u26a0 Invalid MAC format.','err');return false;}
   if(!types.length){setStatus('\u26a0 Select at least one content type.','err');return false;}
+  if(categorySelectionMode==='specific' && !getInputs().categoryIds.length){setStatus('\u26a0 Select at least one group, or switch to All Categories.','err');return false;}
   return true;
 }
 
@@ -759,64 +751,72 @@ function renderInspector(data){
 function selectedContentTypes(){
   return ['live','vod','series'].filter(t=>$(t==='live'?'chkLive':t==='vod'?'chkVod':'chkSeries')?.checked);
 }
-// Keep category choices independently of the browser's <option hidden> behavior.
+// Category choices are stored independently per media type and survive tab/type changes.
 const rememberedCategorySelections = new Set();
-function categoryKey(option){
-  return `${(option.dataset.mediaType||'').toLowerCase()}::${option.value}`;
-}
-function rememberVisibleCategorySelections(){
-  const sel=$('categorySelect');
-  if(!sel)return;
-  [...sel.options].forEach(o=>{
-    if(o.selected && o.value) rememberedCategorySelections.add(categoryKey(o));
-    else if(!o.hidden && o.value) rememberedCategorySelections.delete(categoryKey(o));
-  });
-}
-function refreshCategoryTypeVisibility(){
-  const allowed=new Set(selectedContentTypes()),sel=$('categorySelect');
-  if(!sel)return;
-  // First capture current choices, then restore choices for the newly visible type.
-  rememberVisibleCategorySelections();
-  [...sel.options].forEach(o=>{
-    const type=(o.dataset.mediaType||'').toLowerCase();
-    o.hidden=!!type&&!allowed.has(type);
-    if(o.hidden) o.selected=false;
-    else o.selected=rememberedCategorySelections.has(categoryKey(o));
-  });
-  updateCategorySelectionUI();
+let loadedCategories = [];
+let categorySelectionMode = 'all'; // 'all' never destroys the saved specific selections.
+function categoryKey(category){ return `${(category.mediaType||'').toLowerCase()}::${category.id}`; }
+function visibleCategories(){
+  const allowed=new Set(selectedContentTypes());
+  const q=($('categorySearch')?.value||'').trim().toLowerCase();
+  return loadedCategories.filter(c=>allowed.has((c.mediaType||'').toLowerCase()) && (!q || c.name.toLowerCase().includes(q)));
 }
 function updateCategorySelectionUI(){
-  const sel=$('categorySelect'),btn=$('allCategoriesBtn');
-  if(!sel||!btn)return;
-  const chosen=[...sel.selectedOptions].filter(o=>o.value&&!o.hidden),allMode=chosen.length===0;
-  btn.classList.toggle('active',allMode);
-  btn.setAttribute('aria-pressed',String(allMode));
+  const btn=$('allCategoriesBtn'); if(!btn)return;
+  const allMode=categorySelectionMode==='all';
+  const visible=visibleCategories();
+  const selectedCount=rememberedCategorySelections.size;
+  btn.classList.toggle('active',allMode); btn.setAttribute('aria-pressed',String(allMode));
   btn.querySelector('.all-category-mark').textContent=allMode?'✓':'＋';
-  $('categoryHelpText').textContent=allMode?'All categories are included. Choose specific categories below to create a focused playlist.':`${chosen.length} categories selected.`;
+  $('categoryHelpText').textContent=allMode
+    ? `All categories will be included for the enabled content types. Your ${selectedCount} saved group selections are kept.`
+    : `${selectedCount} groups saved across all types · ${visible.filter(c=>rememberedCategorySelections.has(categoryKey(c))).length} visible groups selected.`;
+  $('selectVisibleBtn').disabled=!loadedCategories.length || !visible.length;
+  $('clearVisibleBtn').disabled=!loadedCategories.length || !visible.length;
 }
-$('categorySelect')?.addEventListener('change',()=>{rememberVisibleCategorySelections();updateCategorySelectionUI();});
-$('allCategoriesBtn')?.addEventListener('click',()=>{
-  rememberedCategorySelections.clear();
-  [...$('categorySelect').options].forEach(o=>o.selected=false);
+function renderCategoryList(){
+  const list=$('categoryList'); if(!list)return;
+  const visible=visibleCategories();
+  if(!loadedCategories.length){list.innerHTML='<div class="category-empty">Load categories to start selecting groups</div>';updateCategorySelectionUI();return;}
+  if(!visible.length){list.innerHTML='<div class="category-empty">No matching groups for this content type or search.</div>';updateCategorySelectionUI();return;}
+  list.innerHTML=visible.map(c=>{
+    const key=categoryKey(c),checked=rememberedCategorySelections.has(key);
+    return `<label class="category-option"><input type="checkbox" data-category-key="${esc(key)}" ${checked?'checked':''}><span>${esc(c.name)}</span><span class="cat-type">${esc(c.mediaType)}</span></label>`;
+  }).join('');
   updateCategorySelectionUI();
+}
+$('categoryList')?.addEventListener('change',e=>{
+  const input=e.target.closest('input[data-category-key]'); if(!input)return;
+  if(input.checked) rememberedCategorySelections.add(input.dataset.categoryKey);
+  else rememberedCategorySelections.delete(input.dataset.categoryKey);
+  categorySelectionMode='specific'; updateCategorySelectionUI();
 });
-['chkLive','chkVod','chkSeries'].forEach(id=>$(id)?.addEventListener('change',refreshCategoryTypeVisibility));
+$('categorySearch')?.addEventListener('input',renderCategoryList);
+$('allCategoriesBtn')?.addEventListener('click',()=>{
+  categorySelectionMode=categorySelectionMode==='all'?'specific':'all';
+  // If the user switches back to specific mode, their previous picks are restored.
+  renderCategoryList();
+});
+$('selectVisibleBtn')?.addEventListener('click',()=>{
+  visibleCategories().forEach(c=>rememberedCategorySelections.add(categoryKey(c)));
+  categorySelectionMode='specific';renderCategoryList();
+});
+$('clearVisibleBtn')?.addEventListener('click',()=>{
+  visibleCategories().forEach(c=>rememberedCategorySelections.delete(categoryKey(c)));
+  categorySelectionMode='specific';renderCategoryList();
+});
+['chkLive','chkVod','chkSeries'].forEach(id=>$(id)?.addEventListener('change',renderCategoryList));
 $('loadCategoriesBtn').addEventListener('click', async () => {
-  const {portal,mac,types}=getInputs();
+  const {portal,mac}=getInputs();
   if(!portal || !mac || !/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(mac)){
     setStatus('Enter a valid Portal URL and MAC address first.','err'); return;
   }
-  if(!types.length){setStatus('Select a content type first.','err');return;}
+  const types=['live','vod','series'];
   const btn=$('loadCategoriesBtn'); btn.disabled=true; btn.textContent='Loading…';
   try{
     const res=await fetch('/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portal,mac,types,format:'categories'})});
     const data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'Could not load categories');
-    const sel=$('categorySelect'); rememberedCategorySelections.clear(); sel.innerHTML=''; 
-    for(const cat of (data.categories||[])){
-      const opt=document.createElement('option'); opt.value=cat.id; opt.dataset.mediaType=cat.mediaType;
-      opt.textContent=`${cat.name} (${cat.mediaType.toUpperCase()})`; sel.appendChild(opt);
-    }
-    sel.disabled=false; $('allCategoriesBtn').disabled=false; refreshCategoryTypeVisibility(); const count=data.categories?.length||0; $('categoryHelpText').textContent=count?`${count} categories loaded. Choose a content type to filter the list, then select multiple categories if needed.`:'No categories were returned by this portal.'; setStatus(`Loaded ${count} categories. You can select multiple categories.`,'ok');
+    loadedCategories=(data.categories||[]).map(c=>({...c,mediaType:(c.mediaType||'live').toLowerCase(),name:String(c.name||'Untitled')})); rememberedCategorySelections.clear(); categorySelectionMode='all'; $('categorySearch').disabled=false; $('selectVisibleBtn').disabled=false; $('clearVisibleBtn').disabled=false; $('allCategoriesBtn').disabled=false; renderCategoryList(); const count=loadedCategories.length; setStatus(`Loaded ${count} categories across Live, VOD and Series.`,'ok');
     log(`Loaded ${data.categories?.length||0} portal categories.`,'ok');
   }catch(e){setStatus(`Category loading failed: ${e.message}`,'err');log(e.message,'err');}
   finally{btn.disabled=false;btn.innerHTML='<span class="cat-icon" aria-hidden="true">▦</span><span>Load categories</span>';}
