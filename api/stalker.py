@@ -7,6 +7,7 @@ Nothing in this file does any HTTP serving.
 """
 
 import hashlib, json, re, time, ipaddress
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request, urllib.error, urllib.parse
 from urllib.parse import urlencode, urlparse
 from typing import Optional
@@ -408,6 +409,7 @@ def build_channel(
     token: str,
     known_urls: set,
     fallback_number: int,
+    resolve_link: bool = True,
 ) -> Optional[dict]:
     """
     Normalize a raw portal channel dict into our internal schema.
@@ -417,7 +419,7 @@ def build_channel(
     raw_cmd  = ch.get('cmd') or ''
     stream   = clean_cmd(raw_cmd)
 
-    if not stream and raw_cmd and media_type == 'live':
+    if resolve_link and not stream and raw_cmd and media_type == 'live':
         stream = create_link(base, mac, token, raw_cmd)
 
     if stream and stream in known_urls:
@@ -435,6 +437,47 @@ def build_channel(
         'stream_type': classify_stream_type(stream or raw_cmd or ''),
         'media_type':  media_type,
     }
+
+
+def build_channels_batch(items: list, genres: dict, media_type: str, base: str,
+                        mac: str, token: str, known_urls: set, start_number: int) -> list:
+    """Build a page of channels, resolving required Stalker links concurrently.
+
+    A small bounded pool avoids one slow create_link round-trip per channel while
+    keeping request pressure reasonable for provider portals. Output order is stable.
+    """
+    built_items = []
+    pending = []
+    for offset, ch in enumerate(items):
+        built = build_channel(ch, genres, media_type, base, mac, token,
+                              known_urls, start_number + offset, resolve_link=False)
+        if built is None:
+            continue
+        built_items.append((built, ch.get('cmd') or ''))
+        if media_type == 'live' and not built.get('stream_url') and (ch.get('cmd') or ''):
+            pending.append((len(built_items) - 1, ch.get('cmd') or ''))
+
+    if pending:
+        with ThreadPoolExecutor(max_workers=min(8, len(pending))) as pool:
+            futures = {pool.submit(create_link, base, mac, token, cmd): idx
+                       for idx, cmd in pending}
+            for future, idx in [(f, i) for f, i in futures.items()]:
+                try:
+                    url = future.result()
+                except Exception:
+                    url = ''
+                if url:
+                    built_items[idx][0]['stream_url'] = url
+                    built_items[idx][0]['uncheckable'] = is_uncheckable(url)
+                    built_items[idx][0]['stream_type'] = classify_stream_type(url)
+
+    result = []
+    for built, _ in built_items:
+        url = built.get('stream_url') or ''
+        if url and url in known_urls:
+            continue
+        result.append(built)
+    return result
 
 
 def fetch_all(
@@ -461,16 +504,16 @@ def fetch_all(
             total = total_items
         if not items:
             break
+        unique_items = []
         for ch in items:
             cid = str(ch.get('id', '') or ch.get('cmd', ''))
             if cid in seen:
                 continue
             seen.add(cid)
-            built = build_channel(
-                ch, genres, media_type, base, mac, token, known_urls, len(channels) + 1
-            )
-            if built:
-                channels.append(built)
+            unique_items.append(ch)
+        channels.extend(build_channels_batch(
+            unique_items, genres, media_type, base, mac, token, known_urls, len(channels) + 1
+        ))
         if total and len(channels) >= total:
             break
 

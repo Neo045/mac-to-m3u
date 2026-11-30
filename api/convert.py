@@ -30,8 +30,18 @@ NDJSON event types (format=json)
 
 from http.server import BaseHTTPRequestHandler
 import json, hashlib, re, time
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request, urllib.parse, urllib.error
 from urllib.parse import urlencode
+
+try:
+    from .portal_utils import (build_headers as _shared_headers, http_get as _shared_http_get,
+        portal_url as _shared_portal_url, resolve_and_handshake as _resolve_and_handshake,
+        clean_cmd as _shared_clean_cmd, create_link as _shared_create_link)
+except ImportError:
+    from portal_utils import (build_headers as _shared_headers, http_get as _shared_http_get,
+        portal_url as _shared_portal_url, resolve_and_handshake as _resolve_and_handshake,
+        clean_cmd as _shared_clean_cmd, create_link as _shared_create_link)
 
 
 # ── Stream-type classification ─────────────────────────────────────────────────
@@ -182,7 +192,7 @@ def create_link(base, mac, token, cmd):
     except Exception:
         return ""
 
-def build_channel(ch, genres, media_type, base, mac, token, known_urls, fallback_number):
+def build_channel(ch, genres, media_type, base, mac, token, known_urls, fallback_number, resolve_link=True):
     """Normalize one raw portal channel dict into our schema.
     Returns None if the channel should be skipped (already in known_urls).
     """
@@ -190,7 +200,7 @@ def build_channel(ch, genres, media_type, base, mac, token, known_urls, fallback
     raw_cmd  = ch.get("cmd") or ""
     stream   = clean_cmd(raw_cmd)
 
-    if not stream and raw_cmd and media_type == "live":
+    if resolve_link and not stream and raw_cmd and media_type == "live":
         stream = create_link(base, mac, token, raw_cmd)
 
     if stream and stream in known_urls:
@@ -208,6 +218,32 @@ def build_channel(ch, genres, media_type, base, mac, token, known_urls, fallback
         "stream_type": classify_stream_type(stream or raw_cmd or ""),
         "media_type":  media_type,
     }
+
+def build_channels_batch(items, genres, media_type, base, mac, token, known_urls, start_number):
+    """Resolve required channel links concurrently with a bounded worker pool."""
+    built_items, pending = [], []
+    for offset, ch in enumerate(items):
+        built = build_channel(ch, genres, media_type, base, mac, token, known_urls,
+                              start_number + offset, resolve_link=False)
+        if built is None:
+            continue
+        built_items.append(built)
+        if media_type == "live" and not built.get("stream_url") and (ch.get("cmd") or ""):
+            pending.append((len(built_items) - 1, ch.get("cmd") or ""))
+    if pending:
+        with ThreadPoolExecutor(max_workers=min(8, len(pending))) as pool:
+            futures = {pool.submit(create_link, base, mac, token, cmd): idx for idx, cmd in pending}
+            for future, idx in futures.items():
+                try:
+                    url = future.result()
+                except Exception:
+                    url = ""
+                if url:
+                    built_items[idx]["stream_url"] = url
+                    built_items[idx]["uncheckable"] = is_uncheckable(url)
+                    built_items[idx]["stream_type"] = classify_stream_type(url)
+    return [ch for ch in built_items if not ch.get("stream_url") or ch["stream_url"] not in known_urls]
+
 
 def fetch_all(base, mac, token, media_type, max_pages=50, known_urls=None, genre="*"):
     """Buffered fetch — used by format=m3u path."""
@@ -228,14 +264,15 @@ def fetch_all(base, mac, token, media_type, max_pages=50, known_urls=None, genre
             total = total_items
         if not items:
             break
+        unique_items = []
         for ch in items:
             cid = str(ch.get("id", "") or ch.get("cmd", ""))
             if cid in seen:
                 continue
             seen.add(cid)
-            built = build_channel(ch, genres, media_type, base, mac, token, known_urls, len(channels) + 1)
-            if built:
-                channels.append(built)
+            unique_items.append(ch)
+        channels.extend(build_channels_batch(unique_items, genres, media_type, base, mac, token,
+                                             known_urls, len(channels) + 1))
         page += 1
 
     return channels
@@ -261,6 +298,13 @@ def build_m3u(channels, epg_url=""):
 
 
 # ── Vercel handler ─────────────────────────────────────────────────────────────
+
+# Use one tested protocol implementation across inspection and conversion.
+build_headers = _shared_headers
+http_get = _shared_http_get
+portal_url = _shared_portal_url
+clean_cmd = _shared_clean_cmd
+create_link = _shared_create_link
 
 class handler(BaseHTTPRequestHandler):
 
@@ -348,7 +392,7 @@ class handler(BaseHTTPRequestHandler):
         known_urls = extract_known_urls(skip_known)
 
         try:
-            token = handshake(portal, mac)
+            token, portal = _resolve_and_handshake(portal, mac)
         except Exception as e:
             return self.send_json(502, {"error": f"Handshake failed: {e}"})
 
@@ -433,15 +477,16 @@ class handler(BaseHTTPRequestHandler):
                     if not items:
                         break
 
+                    unique_items = []
                     for ch in items:
                         cid = str(ch.get("id", "") or ch.get("cmd", ""))
                         if cid in seen:
                             continue
                         seen.add(cid)
-                        built = build_channel(ch, genres, media_type,
-                                              portal, mac, token, known_urls, sent + 1)
-                        if not built:
-                            continue
+                        unique_items.append(ch)
+                    page_channels = build_channels_batch(unique_items, genres, media_type,
+                                                         portal, mac, token, known_urls, sent + 1)
+                    for built in page_channels:
                         sent += 1
                         type_sent += 1
                         self.emit({"event": "channel", "count": sent, "channel": built})

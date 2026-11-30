@@ -31,6 +31,15 @@ import json, hashlib, re, time
 import urllib.request, urllib.parse, urllib.error
 from urllib.parse import urlencode
 
+try:
+    from .portal_utils import (build_headers as _shared_headers, http_get as _shared_http_get,
+        portal_url as _shared_portal_url, resolve_and_handshake as _resolve_and_handshake,
+        clean_cmd as _shared_clean_cmd, create_link as _shared_create_link)
+except ImportError:
+    from portal_utils import (build_headers as _shared_headers, http_get as _shared_http_get,
+        portal_url as _shared_portal_url, resolve_and_handshake as _resolve_and_handshake,
+        clean_cmd as _shared_clean_cmd, create_link as _shared_create_link)
+
 config = {"maxDuration": 30}
 
 
@@ -173,6 +182,13 @@ def extract_info(profile_js, account_js):
 
 # ── Vercel handler ─────────────────────────────────────────────────────────────
 
+# Use one tested protocol implementation across inspection and conversion.
+build_headers = _shared_headers
+http_get = _shared_http_get
+portal_url = _shared_portal_url
+clean_cmd = _shared_clean_cmd
+create_link = _shared_create_link
+
 class handler(BaseHTTPRequestHandler):
 
     def log_message(self, *a): pass
@@ -228,7 +244,8 @@ class handler(BaseHTTPRequestHandler):
 
         # 1. Handshake
         try:
-            token = handshake(portal, mac)
+            token, portal = _resolve_and_handshake(portal, mac)
+            result["portal"] = portal
             result["token"] = token[:12] + "…"  # partial — never expose full token
             result["ok"]    = True
         except Exception as e:
