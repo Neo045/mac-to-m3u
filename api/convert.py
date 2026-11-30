@@ -149,11 +149,15 @@ def clean_cmd(cmd):
         return ""
     cmd = cmd.strip()
     if re.match(r'^https?://', cmd) or cmd.startswith("rtsp://"):
-        return sanitize_url(cmd)
-    m = re.match(r'^(?:ffmpeg|auto)\s+(https?://\S+|rtsp://\S+)', cmd)
-    if m:
-        return sanitize_url(m.group(1))
-    return cmd
+        candidate = cmd
+    else:
+        m = re.match(r'^(?:ffmpeg|auto|ffrt)\s+(https?://\S+|rtsp://\S+)', cmd, re.I)
+        candidate = m.group(1) if m else cmd
+    if re.match(r'^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/ch/', candidate, re.I):
+        return ""
+    if re.match(r'^(?:https?://|rtsp://)', candidate, re.I):
+        return sanitize_url(candidate)
+    return candidate
 
 def fetch_page(base, mac, token, media_type, page, genre="*"):
     t = {"live": "itv", "vod": "vod", "series": "series"}.get(media_type, "itv")
@@ -171,7 +175,7 @@ def fetch_page(base, mac, token, media_type, page, genre="*"):
 def create_link(base, mac, token, cmd):
     try:
         url = portal_url(base, "create_link", type="itv",
-                         cmd=urllib.parse.quote(cmd, safe=""),
+                         cmd=cmd,
                          JsHttpRequest=f"{int(time.time() * 1000)}-xml")
         raw = http_get(url, build_headers(mac, token)).get("js", {}).get("cmd", "")
         return clean_cmd(raw)
@@ -239,7 +243,7 @@ def fetch_all(base, mac, token, media_type, max_pages=50, known_urls=None, genre
 def build_m3u(channels, epg_url=""):
     lines = [f'#EXTM3U url-tvg="{epg_url}"' if epg_url else "#EXTM3U"]
     for ch in channels:
-        url = ch.get("stream_url") or ch.get("raw_cmd") or ""
+        url = ch.get("stream_url") or ""
         if not url:
             continue
         name  = ch["name"]

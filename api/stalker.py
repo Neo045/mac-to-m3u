@@ -351,11 +351,16 @@ def clean_cmd(cmd: str) -> str:
         return ''
     cmd = cmd.strip()
     if re.match(r'^https?://', cmd) or cmd.startswith('rtsp://'):
-        return sanitize_url(cmd)
-    m = re.match(r'^(?:ffmpeg|auto)\s+(https?://\S+|rtsp://\S+)', cmd)
-    if m:
-        return sanitize_url(m.group(1))
-    return cmd
+        candidate = cmd
+    else:
+        m = re.match(r'^(?:ffmpeg|auto|ffrt)\s+(https?://\S+|rtsp://\S+)', cmd, re.I)
+        candidate = m.group(1) if m else cmd
+    # Stalker placeholder URLs are not playable stream URLs; resolve via create_link.
+    if re.match(r'^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/ch/', candidate, re.I):
+        return ''
+    if re.match(r'^(?:https?://|rtsp://)', candidate, re.I):
+        return sanitize_url(candidate)
+    return candidate
 
 
 def create_link(base: str, mac: str, token: str, cmd: str) -> str:
@@ -363,7 +368,7 @@ def create_link(base: str, mac: str, token: str, cmd: str) -> str:
         url = portal_url(
             base, 'create_link',
             type='itv',
-            cmd=urllib.parse.quote(cmd, safe=''),
+            cmd=cmd,
             JsHttpRequest=f'{int(time.time() * 1000)}-xml',
         )
         raw = http_get(url, build_headers(mac, token)).get('js', {}).get('cmd', '')
@@ -479,7 +484,7 @@ def fetch_all(
 def build_m3u(channels: list, epg_url: str = '') -> str:
     lines = [f'#EXTM3U url-tvg="{epg_url}"' if epg_url else '#EXTM3U']
     for ch in channels:
-        url = ch.get('stream_url') or ch.get('raw_cmd') or ''
+        url = ch.get('stream_url') or ''
         if not url:
             continue
         name  = ch['name']
