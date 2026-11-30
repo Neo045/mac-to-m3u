@@ -28,6 +28,7 @@ Response (JSON):
 
 from http.server import BaseHTTPRequestHandler
 import json, hashlib, re, time
+from datetime import datetime, date, timezone
 import urllib.request, urllib.parse, urllib.error
 from urllib.parse import urlencode
 
@@ -142,6 +143,29 @@ def extract_info(profile_js, account_js):
     p = profile_js or {}
     a = account_js or {}
 
+    def deep_pick(sources, keys):
+        wanted = {k.lower() for k in keys}
+        def walk(obj):
+            if isinstance(obj, dict):
+                for key, value in obj.items():
+                    if key.lower() in wanted and value not in (None, "", 0, "0", [], {}):
+                        return str(value).strip(), key
+                for value in obj.values():
+                    found = walk(value)
+                    if found:
+                        return found
+            elif isinstance(obj, list):
+                for value in obj:
+                    found = walk(value)
+                    if found:
+                        return found
+            return None
+        for source in sources:
+            found = walk(source)
+            if found:
+                return found
+        return None, None
+
     def pick(*keys, sources=None):
         for src in (sources or [p, a]):
             for k in keys:
@@ -149,6 +173,42 @@ def extract_info(profile_js, account_js):
                 if v not in (None, "", 0, "0"):
                     return str(v).strip()
         return None
+
+    expiry_keys = (
+        "end_date", "expire_date", "expiry_date", "expiration_date",
+        "subscription_end", "subscription_expiry", "valid_till", "valid_until",
+        "expire", "expires", "expiration", "expires_at", "expire_at",
+        "endtime", "end_time", "paid_until", "account_expiry"
+    )
+    expiry_raw, expiry_key = deep_pick([a, p], expiry_keys)
+    if not expiry_raw:
+        expiry_raw = pick(*expiry_keys)
+        if expiry_raw:
+            expiry_key = next((k for k in expiry_keys if p.get(k) == expiry_raw or a.get(k) == expiry_raw), None)
+
+    expiry_date = None
+    if expiry_raw:
+        raw = expiry_raw.strip()
+        try:
+            numeric = float(raw)
+            if numeric > 1000000000:
+                expiry_date = datetime.fromtimestamp(numeric, timezone.utc).date()
+        except (ValueError, OverflowError, OSError):
+            pass
+        if expiry_date is None:
+            iso_candidate = raw.replace("Z", "+00:00")
+            try:
+                expiry_date = datetime.fromisoformat(iso_candidate).date()
+            except ValueError:
+                for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%Y.%m.%d", "%d.%m.%Y"):
+                    try:
+                        expiry_date = datetime.strptime(raw[:10], fmt).date()
+                        break
+                    except ValueError:
+                        continue
+
+    remaining_days = (expiry_date - date.today()).days if expiry_date else None
+    expiry_status = ("expired" if remaining_days < 0 else "expires_today" if remaining_days == 0 else "active") if remaining_days is not None else "unknown"
 
     return {
         "name":         pick("name", "fname", "full_name", "subscriber_name"),
@@ -159,8 +219,12 @@ def extract_info(profile_js, account_js):
                              "service_name", "subscription"),
         "start_date":   pick("start_date", "created", "created_at",
                              "activation_date", "reg_date"),
-        "end_date":     pick("end_date", "expire_date", "expiry",
+        "end_date":     expiry_raw or pick("end_date", "expire_date", "expiry",
                              "subscription_end", "valid_till", "expire"),
+        "expiry_date":  expiry_date.isoformat() if expiry_date else None,
+        "remaining_days": remaining_days,
+        "expiry_status": expiry_status,
+        "expiry_source": expiry_key,
         "phone":        pick("phone", "mobile", "telephone"),
         "email":        pick("email", "mail"),
         "ip":           pick("ip", "last_ip", "remote_ip"),
