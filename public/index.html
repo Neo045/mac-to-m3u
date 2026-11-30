@@ -304,7 +304,7 @@ tr:hover td{background:var(--surf2)}
   </div>
   <div class="field">
     <label for="mac">MAC Address</label>
-    <input type="text" id="mac" placeholder="00:1A:79:XX:XX:XX" maxlength="17" autocomplete="off" spellcheck="false">
+    <input type="text" id="mac" placeholder="00:1A:79:XX:XX:XX" maxlength="17" autocomplete="off" autocapitalize="characters" inputmode="text" spellcheck="false">
   </div>
   <div class="field">
     <label for="epg">EPG URL <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
@@ -560,15 +560,48 @@ themeBtn.addEventListener('click', () => {
 
 // ── MAC auto-format ───────────────────────────────────────────────────────────
 const macInput = document.getElementById('mac');
+
+function macHex(value) {
+  return value.replace(/[^0-9a-f]/gi, '').slice(0, 12).toUpperCase();
+}
+
+function formatMac(hex) {
+  return hex.match(/.{1,2}/g)?.join(':') || '';
+}
+
+// Keep the caret next to the same hexadecimal character after formatting.
 macInput.addEventListener('input', () => {
-  let raw = macInput.value.replace(/[^0-9A-Fa-f]/g,'');
-  if (raw.length > 12) raw = raw.slice(0,12);
-  let parts = [];
-  for (let i=0;i<raw.length;i+=2) parts.push(raw.slice(i,i+2));
-  const formatted = parts.join(':');
-  const pos = macInput.selectionStart;
-  macInput.value = formatted;
-  macInput.setSelectionRange(Math.min(pos,formatted.length),Math.min(pos,formatted.length));
+  const start = macInput.selectionStart ?? macInput.value.length;
+  const end = macInput.selectionEnd ?? start;
+  const beforeStart = macHex(macInput.value.slice(0, start)).length;
+  const beforeEnd = macHex(macInput.value.slice(0, end)).length;
+  const hex = macHex(macInput.value);
+  macInput.value = formatMac(hex);
+
+  const caretStart = beforeStart + Math.floor(Math.max(0, beforeStart - 1) / 2);
+  const caretEnd = beforeEnd + Math.floor(Math.max(0, beforeEnd - 1) / 2);
+  macInput.setSelectionRange(
+    Math.min(caretStart, macInput.value.length),
+    Math.min(caretEnd, macInput.value.length)
+  );
+});
+
+// Backspace immediately after a colon should delete the previous MAC character,
+// not just leave the separator behind (common annoyance on mobile keyboards).
+macInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Backspace' || macInput.selectionStart !== macInput.selectionEnd) return;
+  const caret = macInput.selectionStart;
+  if (caret > 0 && macInput.value[caret - 1] === ':') {
+    event.preventDefault();
+    const hexBefore = macHex(macInput.value.slice(0, caret - 1));
+    const hexAfter = macHex(macInput.value.slice(caret));
+    const hex = hexBefore.slice(0, -1) + hexAfter;
+    macInput.value = formatMac(hex);
+    const newCaret = hexBefore.length - 1;
+    const formattedCaret = Math.max(0, newCaret + Math.floor(Math.max(0, newCaret - 1) / 2));
+    macInput.setSelectionRange(formattedCaret, formattedCaret);
+    macInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 });
 
 // ── Validate sliders ──────────────────────────────────────────────────────────
@@ -1229,7 +1262,7 @@ function downloadM3u(text, filename){
   a.download=filename; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
-$('saveBtn').addEventListener('click',()=>{ if(m3uData) downloadM3u(m3uData,'playlist.m3u'); });
+$('saveBtn').addEventListener('click',()=>{ if(m3uData) downloadM3u(m3uData,'Shihab_m3u.m3u'); });
 $('copyBtn').addEventListener('click',()=>{ if(m3uData) copyText(m3uData).then(()=>{$('copyBtn').title='Copied!';setTimeout(()=>$('copyBtn').title='Copy M3U',1500);}); });
 $('saveFilteredBtn').addEventListener('click',()=>{ if(filteredM3u) downloadM3u(filteredM3u,'playlist-filtered.m3u'); });
 $('copyFilteredBtn').addEventListener('click',()=>{ if(filteredM3u) copyText(filteredM3u); });
