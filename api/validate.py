@@ -131,17 +131,15 @@ def probe_stream(ch: dict, timeout: int) -> dict:
 
 def build_filtered_m3u(results: list) -> str:
     """Return M3U keeping live + uncheckable + cached channels.
-    Uncheckable channels are moved to group '\u26a0 Auth Required'.
+    Uncheckable is a probe status, not a channel category; preserve group-title.
     Dead channels are excluded.
     """
     lines = ['#EXTM3U']
     for ch in results:
         if ch['status'] == 'dead':
             continue
-        if ch['status'] == 'uncheckable':
-            group = '\u26a0 Auth Required'
-        else:
-            group = ch['group']
+        # Preserve the original category even when stream probing is inconclusive.
+        group = ch.get('group') or 'Uncategorized'
         stype    = ch.get('stream_type', '')
         type_tag = f' tvg-type="{stype}"' if stype else ''
         lines.append(

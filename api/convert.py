@@ -285,9 +285,9 @@ def build_m3u(channels, epg_url=""):
             continue
         name  = ch["name"]
         stype = classify_stream_type(url)
-        group = ch.get("group", "Uncategorized")
-        if ch.get("uncheckable"):
-            group = "⚠ Auth Required"
+        # Probe/auth status must not overwrite the portal's real category.
+        # "uncheckable" only means a HEAD probe cannot verify the stream.
+        group = ch.get("group") or "Uncategorized"
         lines.append(
             f'#EXTINF:-1 tvg-id="{ch["epg_id"]}" tvg-name="{name}" '
             f'tvg-logo="{ch["logo"]}" group-title="{group}" '

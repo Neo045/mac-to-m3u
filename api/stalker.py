@@ -531,9 +531,8 @@ def build_m3u(channels: list, epg_url: str = '') -> str:
         if not url:
             continue
         name  = ch['name']
-        group = ch.get('group', 'Uncategorized')
-        if ch.get('uncheckable'):
-            group = '\u26a0 Auth Required'
+        # Keep the portal category; uncheckable is only a probe status.
+        group = ch.get('group') or 'Uncategorized'
         stype = classify_stream_type(url)
         lines.append(
             f'#EXTINF:-1 tvg-id="{ch["epg_id"]}" tvg-name="{name}" '
