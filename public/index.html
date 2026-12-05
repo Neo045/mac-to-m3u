@@ -709,8 +709,8 @@ function buildM3uFromChannels(channels, epgUrl=''){
   for(const ch of channels || []){
     const url = ch.stream_url || '';
     if(!url) continue;
+    // Probe status must not replace the portal's original category.
     let group = ch.group || 'Uncategorized';
-    if(ch.uncheckable) group = '\u26a0 Auth Required';
     lines.push(
       `#EXTINF:-1 tvg-id="${ch.epg_id||''}" tvg-name="${ch.name||''}" ` +
       `tvg-logo="${ch.logo||''}" group-title="${group}" ` +
