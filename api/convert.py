@@ -397,6 +397,9 @@ class handler(BaseHTTPRequestHandler):
             return self.send_json(502, {"error": f"Handshake failed: {e}"})
 
         if fmt == "categories":
+            # Return the category list immediately. Counting every group here
+            # made the whole Load Categories request wait on dozens of portal
+            # requests and could leave the UI stuck on "Loading…".
             requested_types = payload.get("types") or ["live"]
             categories = []
             for mt in requested_types:
@@ -407,28 +410,29 @@ class handler(BaseHTTPRequestHandler):
                     if isinstance(raw, dict):
                         raw = list(raw.values())
                     for item in raw:
-                        if item.get("id") is not None:
+                        if isinstance(item, dict) and item.get("id") is not None:
                             categories.append({"id": str(item.get("id")), "name": str(item.get("title") or item.get("name") or "Untitled"), "mediaType": mt})
                 except Exception:
                     continue
+            return self.send_json(200, {"ok": True, "categories": categories})
 
-            # Fetch only the first listing page for each group. Stalker portals
-            # normally expose the full group size as total_items/total, so this
-            # avoids resolving stream links or downloading every channel.
+        if fmt == "category_counts":
+            requested = payload.get("categories") or []
+            requested = [c for c in requested if isinstance(c, dict) and c.get("id") is not None]
             def _group_count(category):
                 try:
                     _items, total = fetch_page(portal, mac, token,
                                                category.get("mediaType") or "live", 1,
                                                category.get("id"))
-                    return category, (int(total) if total is not None else None)
+                    return str(category.get("id")), category.get("mediaType"), (int(total) if total is not None else None)
                 except Exception:
-                    return category, None
-
-            if categories:
-                with ThreadPoolExecutor(max_workers=min(8, len(categories))) as pool:
-                    for category, count in pool.map(_group_count, categories):
-                        category["channelCount"] = count
-            return self.send_json(200, {"ok": True, "categories": categories})
+                    return str(category.get("id")), category.get("mediaType"), None
+            counts = {}
+            if requested:
+                with ThreadPoolExecutor(max_workers=min(6, len(requested))) as pool:
+                    for cid, mt, count in pool.map(_group_count, requested):
+                        counts[f"{mt}::{cid}"] = count
+            return self.send_json(200, {"ok": True, "counts": counts})
 
         profile = {}
         try:
