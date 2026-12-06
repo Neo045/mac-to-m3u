@@ -905,13 +905,23 @@ $('loadCategoriesBtn').addEventListener('click', async () => {
   if(!portal || !mac || !/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(mac)){
     setStatus('Enter a valid Portal URL and MAC address first.','err'); return;
   }
-  const types=['live','vod','series'];
+  const types=selectedContentTypes();
+  if(!types.length){setStatus('Select at least one content type first.','err');return;}
   const btn=$('loadCategoriesBtn'); btn.disabled=true; btn.textContent='Loading…';
   try{
     const res=await fetch('/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portal,mac,types,format:'categories'})});
     const data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'Could not load categories');
-    loadedCategories=(data.categories||[]).map(c=>({...c,mediaType:(c.mediaType||'live').toLowerCase(),name:String(c.name||'Untitled')})); rememberedCategorySelections.clear(); categorySelectionMode='all'; $('categorySearch').disabled=false; $('selectVisibleBtn').disabled=false; $('clearVisibleBtn').disabled=false; $('allCategoriesBtn').disabled=false; renderCategoryList(); const count=loadedCategories.length; setStatus(`Loaded ${count} categories across Live, VOD and Series.`,'ok');
+    loadedCategories=(data.categories||[]).map(c=>({...c,mediaType:(c.mediaType||'live').toLowerCase(),name:String(c.name||'Untitled'),channelCount:null})); rememberedCategorySelections.clear(); categorySelectionMode='all'; $('categorySearch').disabled=false; $('selectVisibleBtn').disabled=false; $('clearVisibleBtn').disabled=false; $('allCategoriesBtn').disabled=false; renderCategoryList(); const count=loadedCategories.length; setStatus(`Loaded ${count} categories. Loading channel counts…`,'ok');
     log(`Loaded ${data.categories?.length||0} portal categories.`,'ok');
+    // Fetch counts after rendering so a slow count endpoint never blocks category selection.
+    fetch('/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portal,mac,types,format:'category_counts',categories:loadedCategories.map(c=>({id:c.id,mediaType:c.mediaType}))})})
+      .then(r=>r.json()).then(result=>{
+        if(!result.ok||!result.counts)return;
+        loadedCategories=loadedCategories.map(c=>({...c,channelCount:result.counts[`${c.mediaType}::${c.id}`]??null}));
+        renderCategoryList();
+        const counted=loadedCategories.filter(c=>c.channelCount!==null).length;
+        setStatus(`Loaded ${count} categories · counts available for ${counted}.`,'ok');
+      }).catch(err=>{log(`Channel counts unavailable: ${err.message}`,'warn');setStatus(`Loaded ${count} categories. Channel counts unavailable for this portal.`,'ok');});
   }catch(e){setStatus(`Category loading failed: ${e.message}`,'err');log(e.message,'err');}
   finally{btn.disabled=false;btn.innerHTML='<span class="cat-icon" aria-hidden="true">▦</span><span>Load categories</span>';}
 });
