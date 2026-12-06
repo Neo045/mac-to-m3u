@@ -66,7 +66,7 @@ input[type=range]{flex:1;accent-color:var(--primary);height:4px;cursor:pointer}
 .category-tools{display:flex;gap:8px;align-items:center}.category-search{width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--entry);color:var(--text);font:500 13px 'Inter',sans-serif;outline:none}.category-search:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-dim)}
 .category-tool-btn{border:1px solid var(--border);background:var(--surf2);color:var(--text);border-radius:8px;padding:8px 10px;font-size:11px;white-space:nowrap;cursor:pointer}
 .category-list{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto;padding:5px;border:1px solid var(--border);border-radius:10px;background:var(--entry)}
-.category-option{display:flex;align-items:center;gap:10px;padding:10px;border-radius:7px;font-size:12px;color:var(--text);cursor:pointer}.category-option:hover{background:var(--surf2)}.category-option input{width:17px;height:17px;accent-color:var(--primary);flex:0 0 auto}.category-option .cat-count{margin-left:auto;min-width:25px;padding:3px 7px;border:1px solid color-mix(in oklch,var(--primary) 28%,var(--border));border-radius:20px;background:color-mix(in oklch,var(--primary) 10%,var(--surf2));color:var(--primary);font-size:10px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}.category-option .cat-type{font-size:9px;color:var(--muted);text-transform:uppercase}
+.category-option{display:flex;align-items:center;gap:10px;padding:10px;border-radius:7px;font-size:12px;color:var(--text);cursor:pointer}.category-option:hover{background:var(--surf2)}.category-option input{width:17px;height:17px;accent-color:var(--primary);flex:0 0 auto}.category-option .cat-type{margin-left:auto;font-size:9px;color:var(--muted);text-transform:uppercase}
 .category-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:12px}.category-help{display:flex;align-items:flex-start;gap:8px;margin:10px 2px 0!important;font-size:11px!important;line-height:1.55;color:var(--muted)!important}.category-help .help-icon{color:var(--primary);font-size:14px;flex:0 0 auto}
 @media(max-width:480px){.category-field{padding:13px}.category-head{margin-bottom:10px}.category-load{min-height:48px}}
 
@@ -288,19 +288,6 @@ tr:hover td{background:var(--surf2)}
   .count-row{grid-template-columns:repeat(3,1fr)}
   .player-controls-row{gap:6px}
 }
-
-.category-stats-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
-.cs-category{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--entry)}
-.cs-category>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;font-size:13px;font-weight:700}
-.cs-category>summary::-webkit-details-marker{display:none}
-.cs-category>summary:after{content:'＋';color:var(--muted);font-size:15px}
-.cs-category[open]>summary:after{content:'−'}
-.cs-category-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:7px}
-.cs-group{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 10px;border-radius:7px;background:var(--surf2);font-size:12px}
-.cs-group-name{min-width:0;overflow-wrap:anywhere}
-.cs-count{flex:0 0 auto;color:var(--primary);font-weight:700;font-variant-numeric:tabular-nums}
-.cs-empty{padding:14px;text-align:center;color:var(--muted);font-size:12px}
-
 </style>
 </head>
 <body>
@@ -434,14 +421,6 @@ tr:hover td{background:var(--surf2)}
   <h3>Generated Playlist</h3>
   <div class="result-stats" id="resultStats"></div>
   <textarea id="resultText" readonly></textarea>
-</div>
-
-<!-- Read-only Category & Group Statistics -->
-<div class="result-card" id="categoryStatsCard" style="display:none">
-  <h3>📊 Category &amp; Group Statistics</h3>
-  <p class="hint" style="margin:6px 0 14px">Counts are based on channels included in the generated playlist. This panel does not change extraction or export data.</p>
-  <div class="result-stats" id="categoryStatsSummary"></div>
-  <div id="categoryStatsList" class="category-stats-list"></div>
 </div>
 
 <!-- Validate panel -->
@@ -742,45 +721,6 @@ function buildM3uFromChannels(channels, epgUrl=''){
   return lines.join('\n') + '\n';
 }
 
-// ── Read-only Category & Group Statistics ──────────────────────────────────────
-function renderCategoryGroupStats(channels){
-  const card=$('categoryStatsCard');
-  if(!card)return;
-  const usable=(channels||[]).filter(ch=>String(ch.stream_url||'').trim());
-  if(!usable.length){card.style.display='none';return;}
-  const categories=new Map();
-  const typeLabel=value=>{
-    const v=String(value||'').toLowerCase();
-    if(v==='live'||v==='itv')return 'Live TV';
-    if(v==='vod'||v==='video')return 'VOD';
-    if(v==='series')return 'Series';
-    return value ? String(value).toUpperCase() : 'Other';
-  };
-  for(const ch of usable){
-    const category=typeLabel(ch.media_type||ch.type||'Other');
-    const group=String(ch.group||'Uncategorized').trim()||'Uncategorized';
-    if(!categories.has(category))categories.set(category,new Map());
-    const groups=categories.get(category);
-    groups.set(group,(groups.get(group)||0)+1);
-  }
-  const total=usable.length;
-  const groupTotal=[...categories.values()].reduce((n,g)=>n+g.size,0);
-  $('categoryStatsSummary').innerHTML=[
-    badge('stat-total',`${categories.size} categories`),
-    badge('stat-total',`${groupTotal} groups`),
-    badge('stat-total',`${total} channels`)
-  ].join('');
-  const ordered=[...categories.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-  $('categoryStatsList').innerHTML=ordered.map(([category,groups])=>{
-    const count=[...groups.values()].reduce((a,b)=>a+b,0);
-    const rows=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,n])=>
-      `<div class="cs-group"><span class="cs-group-name">${esc(name)}</span><span class="cs-count">${n} channels</span></div>`
-    ).join('');
-    return `<details class="cs-category"><summary><span>${esc(category)}</span><span class="cs-count">${groups.size} groups · ${count} channels</span></summary><div class="cs-category-body">${rows}</div></details>`;
-  }).join('');
-  card.style.display='block';
-}
-
 // ── Inspector helpers ─────────────────────────────────────────────────────────
 function inspRow(key, val, cls=''){
   if(val==null||val===''||val==='null') return '';
@@ -874,8 +814,7 @@ function renderCategoryList(){
   if(!visible.length){list.innerHTML='<div class="category-empty">No matching groups for this content type or search.</div>';updateCategorySelectionUI();return;}
   list.innerHTML=visible.map(c=>{
     const key=categoryKey(c),checked=rememberedCategorySelections.has(key);
-    const count=Number.isFinite(Number(c.channelCount)) && c.channelCount!==null ? `<span class="cat-count" title="${Number(c.channelCount)} channels">${Number(c.channelCount).toLocaleString()}</span>` : '';
-    return `<label class="category-option"><input type="checkbox" data-category-key="${esc(key)}" ${checked?'checked':''}><span>${esc(c.name)}</span>${count}<span class="cat-type">${esc(c.mediaType)}</span></label>`;
+    return `<label class="category-option"><input type="checkbox" data-category-key="${esc(key)}" ${checked?'checked':''}><span>${esc(c.name)}</span><span class="cat-type">${esc(c.mediaType)}</span></label>`;
   }).join('');
   updateCategorySelectionUI();
 }
@@ -905,23 +844,13 @@ $('loadCategoriesBtn').addEventListener('click', async () => {
   if(!portal || !mac || !/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(mac)){
     setStatus('Enter a valid Portal URL and MAC address first.','err'); return;
   }
-  const types=selectedContentTypes();
-  if(!types.length){setStatus('Select at least one content type first.','err');return;}
+  const types=['live','vod','series'];
   const btn=$('loadCategoriesBtn'); btn.disabled=true; btn.textContent='Loading…';
   try{
     const res=await fetch('/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portal,mac,types,format:'categories'})});
     const data=await res.json(); if(!res.ok||!data.ok) throw new Error(data.error||'Could not load categories');
-    loadedCategories=(data.categories||[]).map(c=>({...c,mediaType:(c.mediaType||'live').toLowerCase(),name:String(c.name||'Untitled'),channelCount:null})); rememberedCategorySelections.clear(); categorySelectionMode='all'; $('categorySearch').disabled=false; $('selectVisibleBtn').disabled=false; $('clearVisibleBtn').disabled=false; $('allCategoriesBtn').disabled=false; renderCategoryList(); const count=loadedCategories.length; setStatus(`Loaded ${count} categories. Loading channel counts…`,'ok');
+    loadedCategories=(data.categories||[]).map(c=>({...c,mediaType:(c.mediaType||'live').toLowerCase(),name:String(c.name||'Untitled')})); rememberedCategorySelections.clear(); categorySelectionMode='all'; $('categorySearch').disabled=false; $('selectVisibleBtn').disabled=false; $('clearVisibleBtn').disabled=false; $('allCategoriesBtn').disabled=false; renderCategoryList(); const count=loadedCategories.length; setStatus(`Loaded ${count} categories across Live, VOD and Series.`,'ok');
     log(`Loaded ${data.categories?.length||0} portal categories.`,'ok');
-    // Fetch counts after rendering so a slow count endpoint never blocks category selection.
-    fetch('/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({portal,mac,types,format:'category_counts',categories:loadedCategories.map(c=>({id:c.id,mediaType:c.mediaType}))})})
-      .then(r=>r.json()).then(result=>{
-        if(!result.ok||!result.counts)return;
-        loadedCategories=loadedCategories.map(c=>({...c,channelCount:result.counts[`${c.mediaType}::${c.id}`]??null}));
-        renderCategoryList();
-        const counted=loadedCategories.filter(c=>c.channelCount!==null).length;
-        setStatus(`Loaded ${count} categories · counts available for ${counted}.`,'ok');
-      }).catch(err=>{log(`Channel counts unavailable: ${err.message}`,'warn');setStatus(`Loaded ${count} categories. Channel counts unavailable for this portal.`,'ok');});
   }catch(e){setStatus(`Category loading failed: ${e.message}`,'err');log(e.message,'err');}
   finally{btn.disabled=false;btn.innerHTML='<span class="cat-icon" aria-hidden="true">▦</span><span>Load categories</span>';}
 });
@@ -933,7 +862,6 @@ $('convertBtn').addEventListener('click', async () => {
   const maxPages=10000; // backend safety ceiling; normal stopping is an empty portal page.
 
   m3uData=null; filteredM3u=null; lastChannels=[];
-  $('categoryStatsCard').style.display='none';
   $('saveBtn').disabled=true;
   $('copyBtn').disabled=true;
   $('validateBtn').disabled=true;
@@ -1024,7 +952,6 @@ $('convertBtn').addEventListener('click', async () => {
     }
 
     m3uData = buildM3uFromChannels(lastChannels, epg);
-    renderCategoryGroupStats(lastChannels);
     setProgress(100);
     const finalCount = lastChannels.length;
     const errCount   = doneEvt && doneEvt.errors ? doneEvt.errors.length : 0;
